@@ -58,6 +58,14 @@ LIMIT = int(os.getenv("LIMIT", "0"))
 # mass 429s/blocks, set MAX_WORKERS=1 to fall back to sequential.
 MAX_WORKERS = int(os.getenv("MAX_WORKERS", "8"))
 HTTP_TIMEOUT = 25
+# The screener is one bulk export of every US listing, and NASDAQ can sit on
+# it for well over 25s before sending the first byte: from 2026-12-18 every
+# nightly run's four attempts read-timed-out at 25s. Give that one call room;
+# the per-symbol chart calls keep the short timeout.
+SCREENER_TIMEOUT = 90
+# Refuse to overwrite the committed file if fewer than this share of the
+# constituents survive — same rule build_ftsemib.py applies.
+MIN_KEEP_RATIO = 0.6
 SPARK_POINTS = 30  # downsampled sparkline length
 
 OUT_PATH = Path(__file__).resolve().parents[1] / "dashboard" / "data" / "sp500.json"
@@ -101,9 +109,26 @@ def get_constituents() -> list[dict]:
     return out
 
 
+def previous_marketcaps() -> dict[str, float]:
+    """Market caps from the last committed sp500.json, keyed by ticker.
+
+    Caps only size the heatmap tiles, so a day-old cap is a perfectly good
+    stand-in. Without this, one screener timeout dropped every constituent as
+    "cap-less" and the builder wrote an empty file.
+    """
+    try:
+        prev = json.loads(OUT_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return {str(s["ticker"]).upper(): float(s["market_cap"])
+            for s in prev if isinstance(s, dict)
+            and s.get("ticker") and isinstance(s.get("market_cap"), (int, float))
+            and s["market_cap"] > 0}
+
+
 def get_marketcaps() -> dict[str, float]:
     try:
-        r = HTTP.get(NASDAQ_SCREENER, headers=UA, timeout=HTTP_TIMEOUT)
+        r = HTTP.get(NASDAQ_SCREENER, headers=UA, timeout=SCREENER_TIMEOUT)
         r.raise_for_status()
         rows = r.json().get("data", {}).get("rows") or []
     except (requests.RequestException, ValueError) as e:
@@ -190,7 +215,17 @@ def main() -> None:
     names = get_constituents()
     if LIMIT:
         names = names[:LIMIT]
-    caps = get_marketcaps()
+    fresh = get_marketcaps()
+    prev = previous_marketcaps()
+    # Fresh caps win; yesterday's fill any gaps, so a screener outage costs a
+    # day of cap freshness (tile sizes) rather than the whole dataset.
+    caps = {**prev, **fresh}
+    if len(fresh) < len(names) * MIN_KEEP_RATIO and prev:
+        msg = (f"NASDAQ screener returned {len(fresh)} market caps - using the previous "
+               f"run's caps for the rest ({len(prev)} available). Prices and returns are "
+               f"still fresh; only tile sizes are a day old.")
+        log.warning(msg)
+        print(f"::warning::{msg}", flush=True)
 
     # Split cap-less names out first, then fetch charts in parallel. ex.map
     # preserves input order, so results zip back to their constituents.
@@ -208,6 +243,17 @@ def main() -> None:
                 skipped += 1
             if i % 50 == 0:
                 log.info("…%d/%d (kept %d)", i, len(kept), len(out))
+
+    if len(out) < len(names) * MIN_KEEP_RATIO:
+        # A source had a bad night. Keep the committed file rather than publish
+        # a half-empty heatmap: on 2026-12-18 this wrote "[]", which emptied the
+        # live dashboard and made the morning video abort. Exiting non-zero also
+        # makes globe.yml open its failure issue instead of reporting success.
+        msg = (f"Only {len(out)}/{len(names)} S&P 500 names built ({skipped} skipped) - "
+               f"refusing to overwrite existing data")
+        log.error(msg)
+        print(f"::error::{msg}", flush=True)
+        raise SystemExit(1)
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
