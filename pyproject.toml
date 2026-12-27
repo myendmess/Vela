@@ -1,0 +1,15 @@
+# Tool configuration only - Vela is a set of scheduled scripts, not a package.
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # report templates read better as whole lines
+
+[tool.ruff.lint.isort]
+known-first-party = ["build_ftsemib", "build_sp500", "market_stats", "scan_longterm", "scan_shortterm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts", "globe/scripts"]
