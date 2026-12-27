@@ -48,18 +48,19 @@ sector/industry, compute                              hover, index selector
 The web app's *interactivity* is fully live in the browser; the *data* is a scheduled
 near-EOD snapshot (same freshness finviz free gives).
 
-## Data sources (validated 2026-06-28 — all keyless)
+## Data sources (all keyless)
 | Field | Source | Call |
 |---|---|---|
 | Constituents + **GICS** sector/sub-industry | datahub `s-and-p-500-companies/constituents.csv` | 1 bulk |
-| Market cap + price (+ NASDAQ sector/industry) | NASDAQ screener `api/screener/stocks?download=true` | 1 bulk (~7k rows) |
-| 52-week high/low | NASDAQ `api/quote/<sym>/summary?assetclass=stocks` | per-symbol (needs `User-Agent`) |
+| Price, 52-week range, period returns | Yahoo via `yfinance`, 1 year of daily closes | per-symbol |
+| Market cap | Yahoo via `yfinance`, shares outstanding × close | per-symbol |
 
 - `wk52_position = (price − low) / (high − low)`, clamped 0–1 → the color metric.
-- Group the treemap by **GICS** sector → sub-industry (cleaner than NASDAQ's classification).
-- **Scaling caveat:** the bulk calls cover sector/industry/mcap/price in 2 requests, but
-  52-week needs ~503 **per-symbol** NASDAQ calls — rate-limit politely. If NASDAQ throttles
-  at full scale, **Finnhub `/stock/metric` (CI secret) is the fallback** for 52-week.
+- Group the treemap by **GICS** sector → sub-industry.
+- **Why not NASDAQ:** `api.nasdaq.com` was the source until 2026-12-17, then stopped
+  answering GitHub's runners on every endpoint (calls hang until they time out).
+- **Rate limits:** ~1,000 paced calls per run. The builder waits out a few rate-limit
+  responses, then stops; missing market caps are reused from the previous file.
 - Spike artifact: `data/sp500.sample.json` (18 rows).
 
 ## Internal layout
@@ -88,8 +89,7 @@ with several associated indices get a click picker (live = link, soon = greyed);
   `index.html` redirects `…/Vela/` → `…/Vela/globe/dashboard/`; `.nojekyll`
   serves files as-is. Live: **https://myendmess.github.io/Vela/**.
 - **Builder:** `scripts/build_sp500.py` → writes `dashboard/data/sp500.json`. Runs in CI
-  (Python 3.11). Env: `RATE_SLEEP`, `LIMIT` (cap symbols for testing), `FINNHUB_API_KEY`
-  (optional 52-week fallback). No local Python on the dev box — verify via CI.
+  (Python 3.11). Env: `RATE_SLEEP`, `LIMIT` (cap symbols for testing). No local Python on the dev box — verify via CI.
 - **Workflow:** `.github/workflows/globe.yml` (schedule `0 23 * * 1-5` + `workflow_dispatch`)
   rebuilds the data and commits it to `main`; branch-deploy auto-republishes. (No Pages-deploy
   steps — that's only for the "GitHub Actions" source, which we are not using.)
@@ -127,9 +127,8 @@ breadcrumb path, currency symbol).
 3. Flip the entry's `status` to `"live"` in `globe/indexes.json` (adding
    `file`/`path`/`cur`) + a step in `globe.yml`. Both pages pick it up.
 
-**Live so far:** `sp500` (NASDAQ APIs), `ftse-mib` (Yahoo via yfinance — Milan
-listings aren't on NASDAQ's endpoints; Stooq is the documented fallback if Yahoo
-sours on CI runners). All three pipelines (globe + both scanners) open a
+**Live so far:** `sp500` and `ftse-mib` (both Yahoo via yfinance; Stooq is the documented
+fallback if Yahoo sours on CI runners). All three pipelines (globe + both scanners) open a
 GitHub Issue automatically on failure — silent breakage is designed out.
 
 **Candidate next indices** (all reachable with the same yfinance pattern):

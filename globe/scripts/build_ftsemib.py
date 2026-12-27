@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """Build the FTSE MIB dataset for the market-map heatmap.
 
-Same output schema as build_sp500.py (the web app is index-agnostic), different
-sources — Milan listings aren't on the NASDAQ APIs:
+Same output schema as build_sp500.py (the web app is index-agnostic):
 1. Constituents -> Wikipedia's FTSE MIB table (self-updating: rebalances land
    here within days). The committed ftsemib_universe.csv is a merged CACHE and
    the automatic fallback when Wikipedia is unreachable/unparseable — known

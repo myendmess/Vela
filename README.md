@@ -39,7 +39,7 @@ with **zero servers and zero paid services** — free-tier APIs in, published ar
 flowchart LR
     A["Finnhub API"] --> LT["Long-term scan · 22:00 UTC"]
     B["Alpha Vantage API"] --> ST["Short-term scan · 11:00 UTC"]
-    C["NASDAQ chart API"] --> MAP["Heatmap refresh · 23:00 UTC"]
+    C["Yahoo Finance"] --> MAP["Heatmap refresh · 23:00 UTC"]
     LT --> R["reports/ archive"]
     ST --> R
     MAP --> D["Live S&P 500 dashboard (GitHub Pages)"]
@@ -52,7 +52,7 @@ flowchart LR
 |---|---|---|---|
 | [Long-Term Scan](.github/workflows/scan-longterm.yml) | `0 22 * * 1-5` | Finnhub | ETF & index positioning report → [`reports/longterm/`](reports/longterm/) |
 | [Short-Term Watchlist](.github/workflows/scan-shortterm.yml) | `0 11 * * 1-5` | Alpha Vantage | Penny/small-cap momentum watchlist → [`reports/shortterm/`](reports/shortterm/) |
-| [Heatmap Data](.github/workflows/globe.yml) | `0 23 * * *` | NASDAQ charts | [Live finviz-style S&P 500 treemap](https://myendmess.github.io/Vela/globe/dashboard/) |
+| [Heatmap Data](.github/workflows/globe.yml) | `0 23 * * 1-5` | Yahoo Finance | [Live finviz-style S&P 500 treemap](https://myendmess.github.io/Vela/globe/dashboard/) |
 | [Daily Recap Video](.github/workflows/daily-video.yml) | `0 6 * * 2-6` | Heatmap data + Finnhub news | Auto-rendered & published [YouTube Short](https://www.youtube.com/playlist?list=PLL21YW0NJPng) |
 
 **The daily Short is fully autonomous:** it reads the previous close from the repo's own

@@ -32,12 +32,10 @@ jobs:
         # Same isolation as FTSE MIB below: the builder refuses to write a
         # half-empty file (<60% names) and exits non-zero, so the committed
         # data stays as it was, the MIB refresh still lands, and the issue
-        # step below fires. Before this guard, a NASDAQ screener timeout
+        # step below fires. Before this guard, a data-source timeout
         # committed "[]" from a run that reported success (2026-12-18).
         id: sp500
         continue-on-error: true
-        env:
-          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}   # optional 52-week fallback
         run: python globe/scripts/build_sp500.py
 
       - name: Build FTSE MIB dataset

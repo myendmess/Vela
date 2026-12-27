@@ -27,6 +27,6 @@ impact.
 - The pipelines only *read* from public market-data APIs and *write* to this
   repository and its own YouTube channel. There is no server, database, or
   user data anywhere in the system.
-- Third-party services involved: Finnhub, Alpha Vantage, NASDAQ public charts
+- Third-party services involved: Finnhub, Alpha Vantage, Yahoo Finance
   API, Shotstack, YouTube Data API. Vulnerabilities in those platforms should
   be reported to them directly.
