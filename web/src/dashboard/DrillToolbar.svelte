@@ -11,13 +11,11 @@
   });
   const ends = $derived(legendEndpoints(ui.metric));
 
-  // UI-6: freshness stamp from the dataset's Last-Modified header;
-  // shows nothing when the header is absent or unparseable.
+  // UI-6: the trading session on screen, as recorded in the data. Not the file's
+  // Last-Modified: Pages resets that on every deploy, so old prices looked new.
   const stamp = $derived.by(() => {
-    if (!ui.lastModified) return '';
-    const d = new Date(ui.lastModified);
-    if (isNaN(d.getTime())) return '';
-    return 'Data: ' + d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) + ', close';
+    if (!ui.asOf) return '';
+    return 'Close of ' + new Date(ui.asOf).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
   });
 </script>
 

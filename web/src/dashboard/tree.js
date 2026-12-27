@@ -1,13 +1,13 @@
 import { metricVal, metricColor, wavg, groupColor } from '../lib/metrics.js';
 
 // Treemap data with explicit node ids so we can zoom programmatically
-// (S:/I:/T: prefixes — byte-faithful port of buildTree()).
+// (S:/I:/T: prefixes).
 //
-// groupStats (UI-2, mobile only): with leafDepth:1 the sector/industry group
-// nodes render as tiles themselves, so they need a cap-weighted metric value
-// (wavg) and a fill color. On desktop the groups are left untouched to keep
-// exact visual parity with the old page.
-export function buildTree(rows, metric, { groupStats = false } = {}) {
+// Sector and industry nodes carry a cap-weighted value and color of their own:
+// they are drawn as tiles on mobile (leafDepth:1), and on desktop whenever the
+// group is too small to show its stocks. Without a color ECharts fills them
+// from its default palette, which reads as a gain or loss that never happened.
+export function buildTree(rows, metric) {
   const sectors = {};
   for (const r of rows) {
     const sec = r.gics_sector || 'Unknown', ind = r.gics_sub_industry || 'Other';
@@ -15,13 +15,19 @@ export function buildTree(rows, metric, { groupStats = false } = {}) {
     (sectors[sec][ind] = sectors[sec][ind] || []).push(r);
   }
   return Object.entries(sectors).map(([sec, inds]) => {
-    const node = {
+    const sv = wavg(Object.values(inds).flat(), metric);
+    return {
       name: sec,
       id: 'S:' + sec,
+      mval: sv,
+      itemStyle: { color: groupColor(sv, metric) },
       children: Object.entries(inds).map(([ind, stocks]) => {
-        const inode = {
+        const iv = wavg(stocks, metric);
+        return {
           name: ind,
           id: 'I:' + sec + '|' + ind,
+          mval: iv,
+          itemStyle: { color: groupColor(iv, metric) },
           children: stocks.map((s) => ({
             name: s.ticker,
             id: 'T:' + s.ticker,
@@ -31,20 +37,7 @@ export function buildTree(rows, metric, { groupStats = false } = {}) {
             _raw: s,
           })),
         };
-        if (groupStats) {
-          const iv = wavg(stocks, metric);
-          inode.mval = iv;
-          inode.itemStyle = { color: groupColor(iv, metric) };
-        }
-        return inode;
       }),
     };
-    if (groupStats) {
-      const all = [].concat(...Object.values(inds));
-      const sv = wavg(all, metric);
-      node.mval = sv;
-      node.itemStyle = { color: groupColor(sv, metric) };
-    }
-    return node;
   });
 }

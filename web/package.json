@@ -5,12 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "clean": "node -e \"fs.rmSync('../globe/app', { recursive: true, force: true })\"",
+    "build": "npm run clean && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "echarts": "5.5.0",
-    "maplibre-gl": "5.24.0",
+    "maplibre-gl": "5.24.2",
     "topojson-client": "3.1.0"
   },
   "devDependencies": {
@@ -18,6 +19,9 @@
     "@tailwindcss/vite": "4.3.3",
     "svelte": "5.56.6",
     "tailwindcss": "4.3.3",
-    "vite": "8.1.5"
+    "vite": "8.4.6"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

@@ -15,7 +15,7 @@ export const ui = $state({
   searchOpen: false, // mobile search overlay
   dataVersion: 0,
   registryVersion: 0,
-  lastModified: null, // raw Last-Modified header string or null
+  asOf: null, // session of the loaded closes, 'YYYY-MM-DD' or null
   isMobile: false, // < 768px
   isTouch: false, // (hover: none)
 });

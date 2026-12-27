@@ -77,7 +77,7 @@
       },
       series: [{
         ...seriesBase(ui.isMobile),
-        data: buildTree(getRows(), ui.metric, { groupStats: ui.isMobile }),
+        data: buildTree(getRows(), ui.metric),
       }],
     };
   }
@@ -170,7 +170,7 @@
         requestAnimationFrame(() => zoomRaw(id)); // option was just applied fresh
       }
     } else {
-      chart.setOption({ series: [{ data: buildTree(getRows(), m, { groupStats: ui.isMobile }) }] });
+      chart.setOption({ series: [{ data: buildTree(getRows(), m) }] });
     }
     bus.appliedVersion = dv; // actions gate direct zoom dispatches on this
     prev = { dv, layout };
