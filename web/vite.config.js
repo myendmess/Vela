@@ -21,9 +21,8 @@ import { fileURLToPath } from 'node:url';
 // or cleared from, the output. GitHub Pages stays deploy-from-branch — no
 // settings change; the URLs printed in every published video keep working.
 //
-// NOTE: with emptyOutDir:false Vite does not clean globe/app/, so .github/
-// workflows/web.yml removes globe/app/ before each rebuild to stop stale hashed
-// assets accumulating. base:'./' keeps every asset/data path relative, so the
+// NOTE: with emptyOutDir:false Vite does not clean globe/app/, so `npm run build`
+// removes it first to stop stale hashed assets accumulating. base:'./' keeps every asset/data path relative, so the
 // build is correct under the /Vela/globe/ subpath without any base config.
 // ---------------------------------------------------------------------------
 export default defineConfig(({ command }) => ({

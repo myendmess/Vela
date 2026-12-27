@@ -1,47 +1,50 @@
 # Contributing to Vela
 
-Thanks for your interest! Issues and pull requests are welcome — this is a
-solo-maintained portfolio project, so expect friendly but not instant reviews.
+Issues and pull requests are welcome. This is a solo-maintained project, so reviews may
+take a few days.
 
-## Ground rules
+## Principles
 
-1. **Free-tier only.** The whole point of this project is $0/month. PRs that
-   introduce a paid data provider, a paid render tier, or any service that
-   can't run on a free plan will be declined — regardless of how good they are.
-2. **Degrade gracefully, never crash.** A missing key, a failed API, or an
-   empty response must produce a partial artifact or a clean green skip — the
-   scheduled runs should never go red because a third party hiccuped. (Real
-   failures — render or upload errors — *should* go red; they auto-open an
-   issue.)
-3. **No secrets in code.** Ever. Keys live in GitHub Actions secrets; local
-   development uses a gitignored `.env`.
-4. **Keep the provider split.** Finnhub belongs to the long-term scan and the
-   video news; Alpha Vantage belongs to the short-term scan. Don't mix them.
+1. **Free tier only.** No paid data provider or hosting.
+2. **A missing number beats a wrong one.** Skip what is unavailable, and never replace
+   good data with bad. Problems that need attention should fail the run, which opens an issue.
+3. **No secrets in code.** Keys live in GitHub Actions secrets, or in a local `.env`
+   that Git ignores (see [`.env.example`](.env.example)).
+4. **One provider per scanner.** Finnhub serves the long-term scan and recap news, Alpha
+   Vantage the short-term watchlist. This keeps each within its request quota.
 
-## Project map
+## Where things live
 
-| Area | Language / runtime | Where it runs | Docs |
-|---|---|---|---|
-| Scanners (`scripts/`) | Python 3.11, `requests` | GitHub Actions | [README](README.md) |
-| Heatmap (`globe/`) | Python builder + static ECharts page | Actions + GitHub Pages | [`globe/README.md`](globe/README.md) |
-| Daily video (`video/`) | Node 18+, **zero npm dependencies** | GitHub Actions | [`video/README.md`](video/README.md) |
+| Area | Stack | Docs |
+|---|---|---|
+| Dataset builders, `globe/scripts/` | Python 3.11 | [`globe/README.md`](globe/README.md) |
+| Frontend, `web/` | Svelte 5, Tailwind, Vite | [`globe/README.md`](globe/README.md#change-the-frontend) |
+| Daily recap, `video/` | Node.js without npm packages, ffmpeg | [`video/README.md`](video/README.md) |
+| Report scanners, `scripts/` | Python 3.11 | Notes at the top of each file |
 
-## Developing & testing
+## Checks
 
-- **Scanners / heatmap:** verified through CI. Open a PR and the conversation
-  happens on the diff; there is no local test suite for the Python side yet.
-- **Video pipeline:** `node video/make_video.js --dry-run` builds the full
-  Shotstack payload and prints the chosen headlines without rendering or
-  uploading — this must pass before any `video/` PR.
-- **Workflow changes:** test from your branch via the Actions tab
-  (*Run workflow → select your branch*), using `dry_run=true` or
-  `privacy=private` so nothing public is affected.
+CI runs these on every pull request:
 
-## Commit style
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+pytest
 
-Conventional-commits-ish, as in the existing history: `feat(video): …`,
-`fix(video): …`, `chore: …`, `docs: …`.
+node video/test/run_tests.js
+node video/test/run_render_tests.js   # needs ffmpeg and Montserrat
 
-## Code of Conduct
+cd web && npm ci && npm run build
+```
 
-By participating you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+- **Frontend changes:** commit the rebuilt files under `globe/` too.
+- **Recap changes:** preview with `node video/make_video.js --render-only recap.mp4`.
+- **Workflow changes:** run the workflow from your branch in the Actions tab. For the
+  recap, use `dry_run` or `render_only` so nothing is published.
+
+## Commits
+
+Use [Conventional Commits](https://www.conventionalcommits.org/), for example
+`fix(globe): …`, `feat(video): …` or `docs: …`.
+
+By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).

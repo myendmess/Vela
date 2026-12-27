@@ -34,10 +34,10 @@ export async function loadDataset({ pendingTicker = null } = {}) {
   try {
     const entry = currentIndex();
     if (!entry) throw new Error('unknown index "' + ui.indexId + '"');
-    const { rows, lastModified } = await fetchDataset(entry);
+    const rows = await fetchDataset(entry);
     if (token !== loadToken) return; // superseded by a newer load
     setRows(rows);
-    ui.lastModified = lastModified;
+    ui.asOf = rows.reduce((latest, r) => (r.as_of > latest ? r.as_of : latest), '') || null;
     ui.drill = null;
     ui.status = 'ready';
     document.title = `Vela — ${entry.label} Map`;

@@ -1,3 +1,5 @@
-requests>=2.31
-python-dotenv>=1.0   # load .env for local runs (no-op in CI)
-yfinance>=0.2.40     # both heatmap builders (S&P 500 + FTSE MIB)
+# Runtime dependencies of the scheduled pipelines. Pinned so a release upstream
+# cannot change a nightly run; Dependabot proposes the updates.
+requests==2.34.2
+python-dotenv==1.2.5   # loads .env for local runs (no-op in CI)
+yfinance==1.9.0        # prices and share counts for both heatmap builders

@@ -31,18 +31,18 @@ import logging
 import os
 import re
 import time
-from datetime import timedelta
 from pathlib import Path
 
 import requests
 import yfinance as yf
+
+from market_stats import analyze
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("build_ftsemib")
 
 RATE_SLEEP = float(os.getenv("RATE_SLEEP", "0.5"))
 LIMIT = int(os.getenv("LIMIT", "0"))
-SPARK_POINTS = 30  # keep identical to build_sp500.py so sparklines render the same
 
 ROOT = Path(__file__).resolve().parents[1]
 UNIVERSE = ROOT / "data" / "ftsemib_universe.csv"
@@ -170,48 +170,6 @@ def get_universe() -> list[dict]:
                         r["gics_sector"], r["gics_sub_industry"]])
     log.info("Universe (Wikipedia-refreshed): %d names", len(rows))
     return rows
-
-
-# Mirrors build_sp500.py's analyze()/_downsample() on purpose; the two builders
-# stay independent (repo convention) but MUST emit the same schema.
-def _close_on_or_before(series, target):
-    best = None
-    for d, c in series:
-        if d <= target:
-            best = c
-        else:
-            break
-    return best
-
-
-def _downsample(closes, n):
-    if len(closes) <= n:
-        return [round(c, 2) for c in closes]
-    step = (len(closes) - 1) / (n - 1)
-    return [round(closes[round(i * step)], 2) for i in range(n)]
-
-
-def analyze(series) -> dict:
-    closes = [c for _, c in series]
-    cur, cur_date = closes[-1], series[-1][0]
-    low, high = min(closes), max(closes)
-
-    def ret(days=None, target=None):
-        if target is None:
-            target = cur_date - timedelta(days=days)
-        base = _close_on_or_before(series, target)
-        return round((cur - base) / base * 100, 2) if base and base > 0 else None
-
-    p1d = round((cur - closes[-2]) / closes[-2] * 100, 2) if len(closes) >= 2 and closes[-2] > 0 else None
-    mtd_base = cur_date.replace(day=1) - timedelta(days=1)
-    return {
-        "price": round(cur, 2),
-        "wk52_low": round(low, 2), "wk52_high": round(high, 2),
-        "wk52_position": round((cur - low) / (high - low), 3) if high > low else None,
-        "perf": {"1d": p1d, "1w": ret(7), "1m": ret(30), "3m": ret(91),
-                 "6m": ret(182), "1y": ret(365), "mtd": ret(target=mtd_base)},
-        "spark": _downsample(closes, SPARK_POINTS),
-    }
 
 
 def fetch(symbol: str):

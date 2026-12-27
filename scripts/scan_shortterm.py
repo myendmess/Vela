@@ -27,7 +27,7 @@ from __future__ import annotations
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -173,7 +173,7 @@ def _flags(row: dict) -> str:
 
 
 def build_report(rows: list[dict]) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     md = f"# Short-Term Penny Watchlist – {now.strftime('%Y-%m-%d')}\n\n"
     md += f"_Generated {now.strftime('%Y-%m-%d %H:%M UTC')} · Alpha Vantage · momentum watchlist (reflects last close), NOT predictive, not advice._\n\n"
 
@@ -210,7 +210,7 @@ def main() -> None:
 
     report = build_report(rows)
 
-    today = datetime.now(timezone.utc)
+    today = datetime.now(UTC)
     out_dir = f"reports/shortterm/{today.strftime('%Y-%m')}"
     os.makedirs(out_dir, exist_ok=True)
     fname = f"{out_dir}/{today.strftime('%Y-%m-%d')}-shortterm.md"

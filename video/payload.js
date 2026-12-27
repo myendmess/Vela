@@ -1,11 +1,8 @@
 'use strict';
 
 // Builds the render timeline + YouTube SEO metadata for the daily S&P 500 recap
-// Short. Pure function - same logic as the n8n "Build Shotstack payload" Code
-// node, so the two pipelines produce identical videos. The timeline schema is
-// Shotstack's (that is what this pipeline used to render with); video/render.js
-// now draws it locally with ffmpeg, and the shape was kept so this builder and
-// its golden tests did not have to change.
+// Short. Pure function. The timeline follows Shotstack's schema, which this
+// pipeline used to render with; video/render.js now draws it with ffmpeg.
 
 // Finnhub's "general" feed mixes in world/politics stories - keep market-related headlines only
 const MARKET_RE = /\b(stocks?|shares?|markets?|S&P|Nasdaq|Dow|Wall Street|Fed|Federal Reserve|rate cut|interest rate|inflation|earnings|profit|revenue|guidance|IPO|merger|acquisition|Treasury|bonds?|yields?|oil|crude|OPEC|dollar|euro|econom(?:y|ic)|GDP|jobs report|tariffs?|crypto|bitcoin|ETF|investors?|trading|rally|sell-?off|chipmaker|semiconductors?)\b/i;

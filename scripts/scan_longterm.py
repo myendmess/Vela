@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 import os
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import requests
 from requests.adapters import HTTPAdapter
@@ -131,7 +131,7 @@ def get_market_news(limit: int = 8):
 
 
 def build_report(indexes, leaders, laggards, news) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     md = f"# Long-Term Scan — ETFs & Indexes – {now.strftime('%Y-%m-%d')}\n\n"
     md += f"_Generated {now.strftime('%Y-%m-%d %H:%M UTC')} · Finnhub · research only, not advice._\n\n"
 
@@ -201,7 +201,7 @@ def main() -> None:
     news = get_market_news()
     report = build_report(indexes, leaders, laggards, news)
 
-    today = datetime.now(timezone.utc)
+    today = datetime.now(UTC)
     out_dir = f"reports/longterm/{today.strftime('%Y-%m')}"
     os.makedirs(out_dir, exist_ok=True)
     fname = f"{out_dir}/{today.strftime('%Y-%m-%d')}-longterm.md"

@@ -23,8 +23,5 @@ export async function fetchDataset(entry) {
   const url = new URL(entry.file, new URL('dashboard/', registryUrl()));
   const r = await fetch(url.href + '?v=' + DAY);
   if (!r.ok) throw new Error('dataset HTTP ' + r.status);
-  // UI-6: freshness stamp from the HTTP Last-Modified header (may be absent).
-  const lastModified = r.headers.get('last-modified');
-  const rows = await r.json();
-  return { rows, lastModified };
+  return r.json();
 }
